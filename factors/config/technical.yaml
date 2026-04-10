@@ -1,0 +1,37 @@
+factors:
+  - name: ma_20
+    type: moving_average
+    granularity: daily
+    params:
+      window: 20
+      field: close
+    depends_on: []
+    schedule: "0 16 * * 1-5"
+    description: "20-day simple moving average of close price"
+    data_sources:
+      ohlcv:
+        source: clickhouse
+        query: |
+          SELECT symbol, ts, close
+          FROM market_data
+          WHERE symbol IN {{ symbols_tuple }}
+            AND ts <= '{{ ts }}'
+          ORDER BY symbol, ts
+
+  - name: momentum_20
+    type: momentum
+    granularity: daily
+    params:
+      window: 20
+    depends_on: []
+    schedule: "5 16 * * 1-5"
+    description: "20-day price momentum (return)"
+    data_sources:
+      ohlcv:
+        source: clickhouse
+        query: |
+          SELECT symbol, ts, close
+          FROM market_data
+          WHERE symbol IN {{ symbols_tuple }}
+            AND ts <= '{{ ts }}'
+          ORDER BY symbol, ts
