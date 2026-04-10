@@ -1,7 +1,6 @@
 import pytest
 import pandas as pd
 from registry.store import FactorStore
-from executor.adapters import MockAdapter
 
 
 @pytest.fixture
@@ -26,4 +25,5 @@ def mock_ohlcv():
 
 @pytest.fixture
 def mock_adapter(mock_ohlcv):
+    from executor.adapters import MockAdapter
     return MockAdapter(mock_ohlcv)
