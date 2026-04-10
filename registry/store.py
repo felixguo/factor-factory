@@ -8,12 +8,12 @@ from registry.factor_base import FactorRecord
 class FactorStore:
     def __init__(self, db_path: str):
         self.db_path = db_path
+        self._conn_obj = sqlite3.connect(db_path, check_same_thread=False)
+        self._conn_obj.row_factory = sqlite3.Row
         self._init_db()
 
     def _conn(self) -> sqlite3.Connection:
-        conn = sqlite3.connect(self.db_path)
-        conn.row_factory = sqlite3.Row
-        return conn
+        return self._conn_obj
 
     def _init_db(self):
         with self._conn() as conn:
