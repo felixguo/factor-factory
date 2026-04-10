@@ -129,6 +129,16 @@ factors:
       window: 20
       field: close
     depends_on: []
+    data_sources:
+      - name: ohlcv
+        source: clickhouse
+        query: |
+          SELECT symbol, ts, close
+          FROM market_data
+          WHERE symbol IN {{ symbols }}
+            AND ts >= {{ start_ts }}
+            AND ts <= {{ ts }}
+          ORDER BY symbol, ts
 
   - name: vol_adjusted_momentum
     type: ratio
@@ -136,7 +146,10 @@ factors:
       numerator: price_momentum
       denominator: volatility_20
     depends_on: [price_momentum, volatility_20]
+    # 纯因子组合，不需要查原始数据，无 data_sources
 ```
+
+`data_sources` 是可选字段，纯依赖其他因子的复合因子不需要声明。模板变量使用 `{{ }}` 语法，执行时由 Context 注入 `symbols`、`ts`、`start_ts` 等标准参数。
 
 ### Plugin 类型（Python，自定义逻辑）
 
@@ -149,8 +162,23 @@ class NewsSentimentFactor(FactorBase):
     depends_on = ["ma_20"]
     granularity = "minute"
 
+    # 内联查询模板，与 YAML config 因子保持一致的声明方式
+    data_sources = {
+        "news": {
+            "source": "elasticsearch",
+            "query": {
+                "index": "notifications-*",
+                "filter": {
+                    "symbols": "{{ symbols }}",
+                    "time_range": ["{{ start_ts }}", "{{ ts }}"]
+                }
+            }
+        }
+    }
+
     def compute(self, symbols: list[str], ts: datetime, ctx) -> pd.Series:
-        raw_news = ctx.get_data("elasticsearch", symbols, ts)
+        # ctx 自动按模板查询，调用方只需指定 data_source 名称
+        raw_news = ctx.get_data("news", symbols, ts)
         ma = ctx.get_factor("ma_20", symbols, ts)
         # 自定义逻辑
         return pd.Series(result, index=symbols)
@@ -184,9 +212,15 @@ class NewsSentimentFactor(FactorBase):
 每次请求创建一个 Context 实例，生命周期与请求相同：
 
 ```python
-ctx.get_data(source, symbols, ts)         # 读原始数据（ClickHouse / ES / 其他）
+ctx.get_data(source_name, symbols, ts)    # 按因子声明的模板查询原始数据
 ctx.get_factor(factor_name, symbols, ts)  # 读已算好的上游因子（memo 缓存）
 ```
+
+`ctx.get_data()` 的执行过程：
+1. 从当前因子定义的 `data_sources` 中找到 `source_name` 对应的模板
+2. 将 `symbols`、`ts`、`start_ts` 等标准变量渲染进模板
+3. 按 `source` 字段路由到对应的数据源适配器（ClickHouse / Elasticsearch / 其他）
+4. 执行查询，结果 memo 缓存（同一请求内相同参数不重复查询）
 
 ### 执行流程
 
