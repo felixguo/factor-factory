@@ -1,0 +1,20 @@
+db:
+  path: "data/factors.db"
+
+registry:
+  watcher_interval_seconds: 30
+  seed_on_startup: true
+  seed_config_dir: "factors/config"
+  seed_plugins_dir: "factors/plugins"
+
+cache:
+  ttl_seconds: 300
+
+data_sources:
+  clickhouse:
+    host: "clickhouse"
+    port: 8123
+    database: "default"
+  elasticsearch:
+    host: "elasticsearch"
+    port: 9200

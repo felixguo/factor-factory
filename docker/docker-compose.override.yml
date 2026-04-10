@@ -1,0 +1,12 @@
+# docker-compose.override.yml - 开发环境
+# docker compose up 时自动加载，无需手动指定
+# 使用基础镜像 + 挂载代码，代码修改即时生效
+
+services:
+  factor-factory:
+    image: 10.0.1.100:5000/factor-factory-base:latest
+    volumes:
+      - ../:/app          # 挂载项目根目录，代码修改即时生效
+    command: ["python", "main.py"]
+    environment:
+      - LOG_LEVEL=DEBUG

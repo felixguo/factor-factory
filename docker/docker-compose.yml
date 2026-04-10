@@ -1,0 +1,23 @@
+# docker-compose.yml - 基础配置
+# 不直接使用，需配合 override 或 prod 文件使用
+
+services:
+  factor-factory:
+    container_name: factor-factory
+    environment:
+      - PYTHONUNBUFFERED=1
+      - LOG_LEVEL=${LOG_LEVEL:-INFO}
+      - CLICKHOUSE_HOST=${CLICKHOUSE_HOST:-clickhouse}
+      - ES_HOST=${ES_HOST:-elasticsearch}
+    volumes:
+      - ../data:/app/data
+      - ../logs:/app/logs
+    ports:
+      - "8000:8000"
+    networks:
+      - quant-net
+    restart: unless-stopped
+
+networks:
+  quant-net:
+    external: true
